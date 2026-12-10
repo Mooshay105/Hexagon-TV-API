@@ -70,9 +70,9 @@ export async function getCategory(id: number): Promise<ReturnData<Category>> {
 }
 
 /**
- * This function adds a video to the database.
- * @param data The data to add the video.
- * @returns True if the video was added, throws error otherwise.
+ * This function adds a category to the database.
+ * @param data The data to add the category.
+ * @returns The status of the insert.
  */
 
 export async function addCategory(data: Category): Promise<ReturnData<null>> {
@@ -127,12 +127,12 @@ export async function updateCategory(data: Category): Promise<ReturnData<null>> 
 		}
 		const dbResults: ResultSet = await runSQL(
 			true,
-			"UPDATE categories SET categoryName = ?, urlName = ?, isSeries = ? WHERE id = ?",
+			"UPDATE categories SET name = ?, urlName = ?, isSeries = ? WHERE id = ?",
 			true,
 			[
 				data.name || categoryData.name,
 				data.urlName || categoryData.urlName,
-				data.isSeries || categoryData.isSeries,
+				data.isSeries ?? categoryData.isSeries,
 				data.id,
 			],
 		);

@@ -16,7 +16,7 @@ import { getWatchlist } from "./watchlist";
  * @property ageRatingInfo: The age rating information of the item.
  * @property category: The category of the item.
  * @property videoURL: The URL to get the video from.
- * @property videoUrlKey: The key to use for the video.
+ * @property videoURLKey: The key to use for the video.
  * @property isPartOfTVShow: Whether the item is part of a TV show.
  * @property tvShowId: The id of the TV show the item is part of (0 if not part of a TV show).
  * @property type: The type of the item (`video` or `series`).
@@ -74,7 +74,7 @@ export async function parseItems(dbResults: ResultSet, userId: string): Promise<
 				(await getAgeRatingInfo(row.ageRating)).data || "Age Rating not found",
 			category: row.category,
 			videoURL: row.videoURL,
-			videoUrlKey: row.videoURLKey,
+			videoURLKey: row.videoURLKey,
 			isPartOfTVShow: row.isPartOfTVShow == 1 ? true : false,
 			tvShowId: row.tvShowId,
 			type: row.type,
@@ -85,12 +85,12 @@ export async function parseItems(dbResults: ResultSet, userId: string): Promise<
 				: false,
 			progress:
 				(userProgressResults.find(
-					(userProgressResult) => userProgressResult.videoId === row.id,
-				)?.progress as number) || 0,
+					(userProgressResult) => Number(userProgressResult.videoId) === Number(row.id),
+				)?.progressThroughVideo as number) || 0,
 			isCompleted:
 				userProgressResults.find(
-					(userProgressResult) => userProgressResult.videoId === row.id,
-				)?.isCompleted == 1
+					(userProgressResult) => Number(userProgressResult.videoId) === Number(row.id),
+				)?.isVideoCompleted == 1
 					? true
 					: false,
 		})),
@@ -165,9 +165,8 @@ export function parseWatchlist(dbResults: any, itemsResults: any): Watchlist[] {
  * @property userId: The userId of the user.
  * @property isAdmin: Whether the user is an admin (WILL BYPASS OTHER PERMISSIONS IF TRUE).
  * @property canModifyPermissions: Whether the user can modify user permissions.
- * @property canModifyVideos: Whether the user can modify videos.
- * @property canModifyCategorys: Whether the user can modify categories.
- * @property canModifyTVShows: Whether the user can modify TV shows.
+ * @property canModifyItems: Whether the user can add, update and delete items and upload files.
+ * @property canModifyCategories: Whether the user can modify categories.
  * @property canModifyAgeRatings: Whether the user can modify age ratings.
  */
 
@@ -182,6 +181,32 @@ export type Permission = {
 };
 
 /**
+ * The names of the permission flags stored for each user.
+ */
+
+export const permissionFields = [
+	"isAdmin",
+	"canModifyPermissions",
+	"canModifyItems",
+	"canModifyCategories",
+	"canModifyAgeRatings",
+] as const;
+
+/**
+ * One of the permission flags stored for each user.
+ */
+
+export type PermissionField = (typeof permissionFields)[number];
+
+/**
+ * The data used to update a user's permissions.
+ * @property userId: The userId of the user whose permissions are updated.
+ * @property [permission]: The new value for that permission flag, omitted flags are left unchanged.
+ */
+
+export type PermissionUpdate = { userId: string } & Partial<Record<PermissionField, boolean>>;
+
+/**
  * This function parses the permissions from the database.
  * @param dbResults The permissions results from the database.
  * @returns The parsed permissions.
@@ -193,9 +218,8 @@ export function parsePermissions(dbResults: any): Permission[] {
 		userId: row.userId,
 		isAdmin: row.isAdmin == 1 ? true : false,
 		canModifyPermissions: row.canModifyPermissions == 1 ? true : false,
-		canModifyVideos: row.canModifyVideos == 1 ? true : false,
+		canModifyItems: row.canModifyItems == 1 ? true : false,
 		canModifyCategories: row.canModifyCategories == 1 ? true : false,
-		canModifyTVShows: row.canModifyTVShows == 1 ? true : false,
 		canModifyAgeRatings: row.canModifyAgeRatings == 1 ? true : false,
 	}));
 }
@@ -203,8 +227,9 @@ export function parsePermissions(dbResults: any): Permission[] {
 /**
  * The type for all the category Data.
  * @property id: The id of the category.
- * @property categoryName: The name of the category.
+ * @property name: The name of the category.
  * @property urlName: The id of the category (Like a URLName).
+ * @property isSeries: Whether the category holds series instead of videos.
  */
 
 export type Category = {
@@ -223,7 +248,7 @@ export type Category = {
 export function parseCategories(dbResults: any): Category[] {
 	return (dbResults.rows || []).map((row: any) => ({
 		id: row.id,
-		categoryName: row.categoryName,
+		name: row.name,
 		urlName: row.urlName,
 		isSeries: row.isSeries == 1 ? true : false,
 	}));

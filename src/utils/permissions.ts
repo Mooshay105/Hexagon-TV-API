@@ -1,5 +1,11 @@
 import { ResultSet } from "@libsql/client";
-import { parsePermissions, ReturnData, type Permission } from "./types";
+import {
+	parsePermissions,
+	permissionFields,
+	ReturnData,
+	type Permission,
+	type PermissionUpdate,
+} from "./types";
 import { runSQL } from "./database";
 import { printErrorMessage } from "./messages";
 
@@ -13,7 +19,7 @@ export async function addUserRow(userId: string): Promise<ReturnData<null>> {
 	try {
 		const dbResults: ResultSet = await runSQL(
 			true,
-			"INSERT INTO userPermissions (userId, isAdmin, canModifyPermissions, canModifyVideos, canModifyCategories, canModifyTVShows, canModifyAgeRatings) VALUES (?, 0, 0, 0, 0, 0, 0) ON CONFLICT (userId) DO NOTHING;",
+			"INSERT INTO userPermissions (userId, isAdmin, canModifyPermissions, canModifyItems, canModifyCategories, canModifyAgeRatings) VALUES (?, 0, 0, 0, 0, 0) ON CONFLICT (userId) DO NOTHING;",
 			true,
 			[userId],
 		);
@@ -43,26 +49,19 @@ export async function addUserRow(userId: string): Promise<ReturnData<null>> {
 
 /**
  * This function updates a user's permissions in the database.
- * TODO: REWIRE THIS FUNCTION TO IMPROVE TYPE SAFETY.
- * WARN: This function's return type's and data will change in the future.
- * @param data The data to update the user's permissions.
- * @returns True if the user's permissions were updated, false otherwise.
+ * Permission flags that are not given keep their current value.
+ * @param data The userId of the user to update and the permission flags to change.
+ * @returns The status of the update.
  */
 
-export async function updateUserPermissions(data: Permission): Promise<ReturnData<null>> {
+export async function updateUserPermissions(
+	data: PermissionUpdate,
+): Promise<ReturnData<null>> {
 	try {
 		await addUserRow(data.userId);
-		const dbGetResults = (await getUserPermissions(data.userId)).data;
+		const currentPermissions = (await getUserPermissions(data.userId)).data;
 
-		const fields = [
-			"isAdmin",
-			"canModifyPermissions",
-			"canModifyItems",
-			"canModifyCategories",
-			"canModifyAgeRatings",
-		] as const;
-
-		if (dbGetResults == null) {
+		if (currentPermissions == null) {
 			return {
 				status: "user not found",
 				httpStatus: 404,
@@ -71,21 +70,16 @@ export async function updateUserPermissions(data: Permission): Promise<ReturnDat
 			};
 		}
 
-		const inputs = Object.fromEntries(
-			fields.map((field) => [field, data[field] ?? dbGetResults![field]]),
+		const values = permissionFields.map((field) =>
+			(data[field] ?? currentPermissions[field]) ? 1 : 0,
 		);
 		const dbResults: ResultSet = await runSQL(
 			true,
-			"UPDATE userPermissions SET isAdmin = ?, canModifyPermissions = ?, canModifyItems = ?, canModifyCategories = ?, canModifyAgeRatings = ? WHERE userId = ?;",
+			`UPDATE userPermissions SET ${permissionFields
+				.map((field) => `${field} = ?`)
+				.join(", ")} WHERE userId = ?;`,
 			true,
-			[
-				inputs.isAdmin,
-				inputs.canModifyPermissions,
-				inputs.canModifyItems,
-				inputs.canModifyCategories,
-				inputs.canModifyAgeRatings,
-				data.userId,
-			],
+			[...values, data.userId],
 		);
 		return dbResults.rowsAffected > 0
 			? {

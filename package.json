@@ -1,15 +1,16 @@
 {
 	"name": "hexagon-tv-api",
 	"version": "1.0.0",
-	"main": "index.js",
+	"main": "src/index.ts",
 	"scripts": {
-		"test": "echo \"Error: no test specified\" && exit 1",
+		"test": "bun test",
 		"dev": "bun run src/index.ts",
-		"lint": "npx eslint .",
-		"lint:fix": "npx eslint . --fix"
+		"typecheck": "bunx tsc --noEmit",
+		"lint": "bunx eslint .",
+		"lint:fix": "bunx eslint . --fix"
 	},
 	"author": "Malcolm Hauser (Mooshay105)",
-	"license": "MPL-2.0",
+	"license": "MIT",
 	"description": "The API For Hexagon TV",
 	"homepage": "https://hexagon.kiwi-micro.com",
 	"dependencies": {

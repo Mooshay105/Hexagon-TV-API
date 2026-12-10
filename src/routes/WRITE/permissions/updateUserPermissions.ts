@@ -20,7 +20,10 @@ router.post("/updateUserPermissions", async (req, res) => {
 			).data?.canModifyPermissions,
 		)
 	) {
-		const result = await updateUserPermissions(req.body);
+		const result = await updateUserPermissions({
+			...req.body,
+			userId: req.body.targetUserId ?? req.body.userId,
+		});
 
 		sendAnalyticsEvent(req.body.userId as string, result.analyticsEventType);
 		res.status(result.httpStatus).json({ status: result.status });
