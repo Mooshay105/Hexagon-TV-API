@@ -10,17 +10,27 @@ import { printEndpointReached } from "../../../utils/messages";
 const router = Router();
 
 router.post("/updateUserPermissions", async (req, res) => {
+	const callerPermissions = (await getUserPermissions(req.body.userId)).data;
+	const targetUserId =
+		typeof req.body.targetUserId === "string" && req.body.targetUserId !== ""
+			? req.body.targetUserId
+			: req.body.userId;
+	const isEscalation =
+		!callerPermissions?.isAdmin &&
+		(req.body.isAdmin !== undefined ||
+			req.body.canModifyPermissions !== undefined ||
+			(await getUserPermissions(targetUserId)).data?.isAdmin == true);
+
 	if (
-		await checkPermissionsAndAuthenticate(
+		!isEscalation &&
+		(await checkPermissionsAndAuthenticate(
 			req.body.userId,
 			req.body.sessionId,
 			true,
-			(
-				await getUserPermissions(req.body.userId)
-			).data?.canModifyPermissions,
-		)
+			callerPermissions?.canModifyPermissions,
+		))
 	) {
-		const result = await updateUserPermissions(req.body);
+		const result = await updateUserPermissions({ ...req.body, userId: targetUserId });
 
 		sendAnalyticsEvent(req.body.userId as string, result.analyticsEventType);
 		res.status(result.httpStatus).json({ status: result.status });

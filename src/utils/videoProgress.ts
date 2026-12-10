@@ -10,9 +10,9 @@ export async function addUserVideoProgressRow(
 	try {
 		const dbResults: ResultSet = await runSQL(
 			true,
-			"INSERT INTO continueWatching (userId, videoId, progressThroughVideo, isVideoCompleted) VALUES (?, ?, 0, 0)",
+			"INSERT INTO continueWatching (userId, videoId, progressThroughVideo, isVideoCompleted) SELECT ?, ?, 0, 0 WHERE NOT EXISTS (SELECT 1 FROM continueWatching WHERE userId = ? AND videoId = ?)",
 			true,
-			[userId, videoId],
+			[userId, videoId, userId, videoId],
 		);
 		return dbResults.rowsAffected > 0
 			? {

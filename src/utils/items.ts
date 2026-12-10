@@ -139,7 +139,7 @@ export async function addItem(data: Item): Promise<ReturnData<null>> {
 				data.ageRating,
 				data.category,
 				data.videoURL || "",
-				data.videoURL.split("/f/").pop() || "",
+				(data.videoURL || "").split("/f/").pop() || "",
 				data.isPartOfTVShow || 0,
 				data.tvShowId || 0,
 				data.type,
@@ -260,8 +260,10 @@ export async function deleteItem(data: Item): Promise<ReturnData<null>> {
 		}
 		const videoUrlKey = dbGetResults.rows[0].videoURLKey as string;
 		const thumbnailUrlKey = dbGetResults.rows[0].thumbnailURLKey as string;
-		await utapi.deleteFiles(thumbnailUrlKey);
-		await utapi.deleteFiles(videoUrlKey);
+		const fileKeys = [thumbnailUrlKey, videoUrlKey].filter((key) => key);
+		if (fileKeys.length > 0) {
+			await utapi.deleteFiles(fileKeys);
+		}
 		const dbDeleteResults: ResultSet = await runSQL(
 			true,
 			"DELETE FROM items WHERE id = ?",
