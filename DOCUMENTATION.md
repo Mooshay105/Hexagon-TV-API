@@ -258,7 +258,9 @@ Returns the user's [permissions](#permissions).
 
 #### `POST /permissions/updateUserPermissions`
 
-Needs `canModifyPermissions`. The body is the caller's `userId` and `sessionId`, the `targetUserId` of the user to change, and any permission flags to set. Flags that are left out keep their current value. Without `targetUserId`, the caller's own permissions are changed. A user without a permissions row gets one with every flag off before the update.
+Needs `canModifyPermissions`. The body is the caller's `userId` and `sessionId`, the `targetUserId` of the user to change, and any permission flags to set. Flags that are left out keep their current value. Without `targetUserId`, the caller's own permissions are changed. Flags must be JSON booleans; other values are ignored. A user without a permissions row gets one with every flag off before the update.
+
+Only admins can set `isAdmin` or `canModifyPermissions`, or change the permissions of an admin. Other callers get `403`.
 
 ```json
 {

@@ -71,7 +71,7 @@ export async function updateUserPermissions(
 		}
 
 		const values = permissionFields.map((field) =>
-			(data[field] ?? currentPermissions[field]) ? 1 : 0,
+			(typeof data[field] === "boolean" ? data[field] : currentPermissions[field]) ? 1 : 0,
 		);
 		const dbResults: ResultSet = await runSQL(
 			true,

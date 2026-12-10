@@ -89,6 +89,48 @@ describe("permissions", () => {
 		expect((await getUserPermissions("admin")).data?.canModifyItems).toBe(false);
 	});
 
+	test("string flags do not grant permissions", async () => {
+		await updateUserPermissions({ userId: "user_a", isAdmin: "false" } as any);
+		expect((await getUserPermissions("user_a")).data?.isAdmin).toBe(false);
+	});
+
+	test("a permission manager who is not an admin cannot hand out admin rights", async () => {
+		await updateUserPermissions({ userId: "manager", canModifyPermissions: true });
+		await updateUserPermissions({ userId: "admin", isAdmin: true });
+		const request = (body: any) =>
+			callRoute(updateUserPermissionsRouter, "POST /updateUserPermissions", {
+				userId: "manager",
+				sessionId: sessionIdFor("manager"),
+				...body,
+			});
+
+		expect((await request({ targetUserId: "user_b", isAdmin: true })).statusCode).toBe(403);
+		expect((await request({ targetUserId: "admin", isAdmin: false })).statusCode).toBe(403);
+		expect(
+			(await request({ targetUserId: "admin", canModifyItems: false })).statusCode,
+		).toBe(403);
+		expect((await request({ targetUserId: "user_b", canModifyItems: true })).statusCode).toBe(
+			200,
+		);
+		expect((await getUserPermissions("user_b")).data).toMatchObject({
+			isAdmin: false,
+			canModifyItems: true,
+		});
+		expect((await getUserPermissions("admin")).data?.isAdmin).toBe(true);
+	});
+
+	test("an empty targetUserId falls back to the caller", async () => {
+		await updateUserPermissions({ userId: "admin", isAdmin: true });
+		await callRoute(updateUserPermissionsRouter, "POST /updateUserPermissions", {
+			userId: "admin",
+			sessionId: sessionIdFor("admin"),
+			targetUserId: "",
+			canModifyItems: true,
+		});
+		expect((await getUserPermissions("")).data).toBeNull();
+		expect((await getUserPermissions("admin")).data?.canModifyItems).toBe(true);
+	});
+
 	test("a user without permission rights is rejected", async () => {
 		const res = await callRoute(updateUserPermissionsRouter, "POST /updateUserPermissions", {
 			userId: "user_c",
